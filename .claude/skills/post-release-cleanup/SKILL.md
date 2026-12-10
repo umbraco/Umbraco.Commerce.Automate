@@ -68,9 +68,12 @@ not on branch push.
    Always pass `--generate-notes` (GitHub's auto-generated summary of merged PRs since the previous
    release). For the first stable `19.0.0`, also pass `--notes-file` with a short intro and a
    `## Breaking changes` section copied from "Breaking changes for consumers" in
-   `docs/upgrades/v19.md`; gh puts the `--notes-file` text above the generated notes:
+   `docs/upgrades/v19.md`; gh puts the `--notes-file` text above the generated notes. Also pass
+   `--notes-start-tag release-18.0.0`, so the generated notes cover everything since v18 and don't
+   start from the `release-19.0.0-rc1` pre-release:
    ```bash
-   gh release create release-19.0.0 --target main --generate-notes --notes-file notes.md
+   gh release create release-19.0.0 --target main --generate-notes --notes-file notes.md \
+     --notes-start-tag release-18.0.0
    ```
    Patch and minor releases on v19, v18 and v17 stay generated-only.
 
@@ -104,7 +107,7 @@ not on branch push.
     ```
     ✓ Merged release/2026.07.3 into main
     ✓ Tagged release-19.0.0 and pushed
-    ✓ Created GitHub Release release-19.0.0 (auto-generated notes; --latest=false off a support branch)
+    ✓ Created GitHub Release release-19.0.0 (generated notes, plus --notes-file for the first stable of a major; --latest=false off a support branch)
     ✓ Bumped main to 19.0.1 for next-cycle nightlies
     ✓ Deleted release/2026.07.3 (local + remote)
     ```
