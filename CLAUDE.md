@@ -44,7 +44,7 @@ internal sealed class OrderCreatedBridgeHandler(IEventAggregator eventAggregator
 }
 ```
 
-All 15 bridge handlers are registered by hand in
+All 17 bridge handlers are registered by hand in
 `src/Umbraco.Commerce.Automate/CommerceAutomateComposer.cs` via `commerce.WithNotificationEvent<T>().RegisterHandler<THandler>()`.
 **Adding a new trigger means adding a line here** — nothing discovers bridge handlers by convention.
 
@@ -55,7 +55,7 @@ the single composition entry point, auto-discovered by Umbraco's `IComposer` sca
 
 1. `ICommerceStoreAuthorizer` → `CommerceStoreAuthorizer` (singleton) — action-side store gating
 2. `StoreScopedTriggerDispatchAuthorizer` into `builder.AutomateTriggerDispatchAuthorizers()` — trigger-side store gating
-3. All 15 `WithNotificationEvent<T>().RegisterHandler<T>()` bridge registrations
+3. All 17 `WithNotificationEvent<T>().RegisterHandler<T>()` bridge registrations
 
 Triggers and Actions themselves are **not** registered here — `[Trigger]` / `[Action]` attributed classes
 are discovered by Automate's own attribute scanning (see below).
@@ -190,7 +190,7 @@ There is no lint/format script and no `.editorconfig` beyond what ships with the
   using `Umbraco.Automate.Testing.Builders.AutomationBuilder` to construct a minimal `Automation`.
 - **Bridge handlers** are tested by constructing the handler directly and verifying the
   `IEventAggregator.PublishAsync` call shape (`Notifications/BridgeHandlerTests.cs`) — currently only
-  `StockChangedBridgeHandler` has a test; the other 14 handlers are one-liners covered indirectly
+  `StockChangedBridgeHandler` has a test; the other 16 handlers are one-liners covered indirectly
   through the trigger/composer wiring rather than individually.
 - Every test that documents a *security-relevant* branch (admin bypass, missing identity, denied
   store) carries a comment explaining *why* that branch exists — see
