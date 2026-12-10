@@ -20,7 +20,7 @@
     Git URL of the demo store. Defaults to the official Umbraco repo.
 
 .PARAMETER Branch
-    Branch, tag, or commit to check out. Defaults to "release/19.0.0".
+    Branch, tag, or commit to check out. Defaults to "main".
 
 .PARAMETER DemoSubPath
     Path within the cloned repo containing the demo solution. Defaults to the
@@ -43,8 +43,8 @@
 param(
     [string]$Path = "demo",
     [string]$Repo = "https://github.com/umbraco/Umbraco.Commerce.DemoStore.git",
-    # The DemoStore has no v19 topic or dev branch: release/19.0.0 is its v19 line (pins CMS and Commerce rc1). Move to its v19 trunk once there is one.
-    [string]$Branch = "release/19.0.0",
+    # The DemoStore's main branch is its v19 line (CMS 19, Commerce 19).
+    [string]$Branch = "main",
     [string]$DemoSubPath = "",
     [string]$WebProject,
     [switch]$Force
