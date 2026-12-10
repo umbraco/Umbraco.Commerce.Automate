@@ -19,13 +19,11 @@ Umbraco.Commerce.Automate is a provider package that connects [Umbraco Commerce]
 
 ## Installation
 
-Version 19 is a pre-release (labelled `-rcN`) while Umbraco CMS 19 is in pre-release. It is on nuget.org, so there is no feed to add. Install it with `--prerelease`:
-
 ```bash
-dotnet add package Umbraco.Commerce.Automate --prerelease
+dotnet add package Umbraco.Commerce.Automate
 ```
 
-Version 18 installs without the flag: `dotnet add package Umbraco.Commerce.Automate`.
+This installs version 19, for Umbraco CMS 19. On Umbraco CMS 18 or 17, install the matching major instead (18.x or 17.x), for example `dotnet add package Umbraco.Commerce.Automate --version 18.0.0`.
 
 No further wiring is required — the composer is auto-discovered by Umbraco's composition system.
 

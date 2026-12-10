@@ -8,7 +8,7 @@ payment, tag an order, issue a gift card, ...).
 - GitHub: `umbraco/Umbraco.Commerce.Automate`
 - Azure DevOps: project "Umbraco Commerce", pipeline definition **724**
 - Package: `Umbraco.Commerce.Automate` (NuGet), self-registering — no manual wiring required by consumers
-- Requires: `main` (v19) needs .NET 11, Umbraco CMS 19 (a pre-release for now), and Umbraco Commerce and
+- Requires: `main` (v19) needs .NET 11, Umbraco CMS 19, and Umbraco Commerce and
   Umbraco.Automate 19 (exact ranges in `Directory.Packages.props`). `support/18.x` (v18) needs .NET 10,
   Umbraco CMS 18.x, Umbraco Commerce 18.x, Umbraco.Automate 18.0+. See Teamwork/Workflow for the branch model and the v17 line.
 
@@ -243,7 +243,7 @@ does not add a try/catch around Commerce SDK calls.
 
 **Branches:**
 - `main` = the v19 line (`version.json` → `19.0.0`). `v19/dev` was the v19 work branch until GA; it merges
-  into `main` through the upgrade PR and is then retired. Until that merge, `main` still holds v18.
+  into `main` through the upgrade PR and is then retired.
 - `support/18.x` = the v18 line, cut from `main` before the v19 upgrade PR merges (`version.json` → `18.0.1`
   at the cut).
 - `support/17.x` = the v17 line (checked out as a persistent worktree at `.claude/worktrees/support-17.x`,
