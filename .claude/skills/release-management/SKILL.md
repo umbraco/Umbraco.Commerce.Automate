@@ -1,6 +1,6 @@
 ---
 name: release-management
-description: Creates a release branch for this Umbraco.Automate satellite - bumps the Directory.Packages.props Automate package ranges and version.json to a release version (stable, or a pre-release while a CMS major is in pre-release) for the chosen Umbraco CMS major line. Use when preparing a new release.
+description: Creates a release branch for this Umbraco.Automate satellite - bumps the Directory.Packages.props Automate package ranges and version.json to a stable release version for the chosen Umbraco CMS major line. Use when preparing a new release.
 allowed-tools: Bash, Read, Edit, AskUserQuestion
 ---
 
@@ -12,21 +12,20 @@ so there is no version-bump analysis, cascade, or manifest generation to do.
 
 ## Branch model
 
-- `main` = the **v18** line (at v19 GA, `main` is expected to become the v19 line; not decided yet)
-- `v19/dev` = the **v19** line while CMS 19 is in pre-release. Long-lived. Pushes to it build but don't
-  publish. Each pre-release (`19.0.0-rc1`, `-rc2`, ...) is cut from it as a `release/*` branch.
+- `main` = the **v19** line
+- `support/18.x` = the **v18** line
 - `support/17.x` = the **v17** line
 
 Releases are cut as `release/YYYY.MM.N` branches. `N` is a single counter shared across **all** lines
-in a given month (e.g. `release/2026.07.1` for v18, `release/2026.07.2` for v17 in the same month) —
+in a given month (e.g. `release/2026.07.1` for v19, `release/2026.07.2` for v18 in the same month) —
 not a separate counter per line.
 
 ## Workflow
 
 1. **Ask which line to release** using AskUserQuestion:
-   - v18 (from `main`)
+   - v19 (from `main`)
+   - v18 (from `support/18.x`)
    - v17 (from `support/17.x`)
-   - v19 pre-release (from `v19/dev`) — see "Pre-release path" below
 
 2. **Fetch latest state:**
    ```bash
@@ -35,25 +34,29 @@ not a separate counter per line.
 
 3. **Determine the next release number for the current month.** Release branches are deleted after
    merge-back (see `/post-release-cleanup`), so there is no live `release/*` branch or date-based tag
-   to list. Instead scan merge commit messages on all lines for this month's releases:
+   to list. Instead scan merge commit messages on all lines for this month's releases. The
+   `for-each-ref` lists only the line branches that exist, so a missing one (such as
+   `origin/support/18.x` before it's cut) doesn't break the scan:
    ```bash
-   git log origin/main origin/support/17.x origin/v19/dev --merges --oneline \
-     --grep="Merge release/$(date +%Y.%m)\." -E
+   git log $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/main \
+       refs/remotes/origin/support/18.x refs/remotes/origin/support/17.x) \
+     --merges --oneline --grep="Merge release/$(date +%Y.%m)\." -E
    ```
    Find the highest `N` used this month across all lines and use `N+1`. If none this month, `N=1`.
 
 4. **Confirm the branch name** with the user (default: computed name, e.g. `release/2026.07.3`).
 
-5. **Create and check out the release branch** from the correct base:
+5. **Create and check out the release branch** from the correct base. If the line's base branch is
+   missing on origin (for example `origin/support/18.x` before it is cut), stop and ask the user: don't
+   create it.
    ```bash
-   git checkout -b release/<name> origin/main            # v18
+   git checkout -b release/<name> origin/main            # v19
+   git checkout -b release/<name> origin/support/18.x    # v18
    git checkout -b release/<name> origin/support/17.x    # v17
-   git checkout -b release/<name> origin/v19/dev         # v19 pre-release
    ```
 
 6. **Bump `Directory.Packages.props`:** every `PackageVersion` for `Umbraco.Automate`, `.Core`, or
-   `.Testing` → range `[X.0.0, X.999.999)` where `X` is the target line's major version (18 or 17;
-   for a v19 pre-release see "Pre-release path").
+   `.Testing` → range `[X.0.0, X.999.999)` where `X` is the target line's major version (19, 18 or 17).
    NuGet resolves a range to its floor, so this is what pulls the stable `X.0.0` package rather than a
    prerelease. Floating `X.0.0-*` does NOT work here — it resolves to the highest *prerelease*, never
    the stable release. Leave product-dependency ranges (e.g. `Umbraco.Commerce.Cms.Startup`) untouched
@@ -66,11 +69,16 @@ not a separate counter per line.
    git add Directory.Packages.props version.json
    git commit -m "build(deps): Release v<X> against Umbraco.Automate <X>.0.0"
    ```
+   If steps 6 and 7 changed nothing (the line already holds the release values, as `main` does for
+   19.0.0 after the upgrade PR merges), the commit fails with "nothing to commit". Commit with
+   `git commit --allow-empty -m "<message above>"` instead. Without it the release branch has no commit of
+   its own, `/post-release-cleanup`'s merge says "Already up to date", and there is no merge commit to tag
+   or for step 3's monthly counter scan.
 
 9. **Report next steps:**
    ```
    ✓ Created release branch: release/2026.07.3
-   ✓ Bumped Directory.Packages.props + version.json to 18.0.0
+   ✓ Bumped Directory.Packages.props + version.json to 19.0.0
 
    Next steps:
    - Push: git push -u origin release/2026.07.3
@@ -81,38 +89,23 @@ not a separate counter per line.
    - Once both publish stages are green, run /post-release-cleanup to merge back, tag, and create the GitHub Release
    ```
 
-## Pre-release path (v19, while CMS 19 is in pre-release)
+## Pre-release path (history)
 
-A v19 pre-release is published to **both MyGet and NuGet.org**, labelled `-rcN` (first label
-`19.0.0-rc1`). It takes the same pipeline path as a stable release: the `release/*` branch makes it a
-public build, the Prerelease stage pushes to MyGet, and the Release stage pushes to NuGet.org after
-the manual approval. NuGet.org lists it as a pre-release, so `dotnet add package` skips it unless
-`--prerelease` is passed. Steps 1-4 and 9 are the same. Steps 5-8 change as below:
+v19 shipped one release candidate, `19.0.0-rc1`, cut from `v19/dev`. Once CMS 19, Automate 19 and
+Commerce 19 were all stable, `v19/dev` moved straight to `19.0.0` with no further `-rcN`. That path is
+closed: v19 is now stable on `main`, and `v19/dev` is retired. If a future major needs release candidates, take the same shape from a long-lived work branch:
 
-- **Base branch must exist.** If `origin/v19/dev` is missing, stop and ask: don't create it.
-- **Automate range** → `[<floor>, 19.999.999)`, where `<floor>` is the Automate pre-release this
-  build targets (e.g. `19.0.0-rc1`). It must exist on nuget.org: check that the version is listed there,
-  not just on MyGet. It stays a pre-release floor until the stable move below.
-- **`version.json`** keeps its pre-release suffix: set it to `<version>`, this package's own next
-  unpublished pre-release (usually the one already in the file). Move to stable only when CMS 19, Automate 19 and Commerce 19 are all stable on nuget.org. Then
-  use the normal v18/v17 steps with `X` = 19: the Automate floors (`[19.0.0, 19.999.999)`), the Commerce
-  floor and `version.json` (`19.0.0`) move together, in the same commit.
-- **The version must not already be published.** A `release/*` branch is a public build, so it
-  produces exactly the `version.json` version (`release/*` is in `publicReleaseRefSpec`, so
-  `19.0.0-rc1` stays `19.0.0-rc1`). Check both feeds first. After each pre-release, `/post-release-cleanup` moves
-  `version.json` on `v19/dev` to the next pre-release (`19.0.0-rc2`).
-- Commit message: `build(deps): Release v19 pre-release <version> against Umbraco.Automate <floor>`.
-- **Empty diff.** For the first RC on a line, `v19/dev` already holds the rc values (floors
-  `[19.0.0-rc1, …)`, `version.json` `19.0.0-rc1`), so steps 6 and 7 change nothing and a plain commit
-  fails with "nothing to commit". Commit with `git commit --allow-empty -m "<message above>"`. Without it the
-  release branch has no commit of its own, `/post-release-cleanup`'s merge says "Already up to date", and
-  there is no merge commit to tag or for step 3's monthly counter scan.
-- **Product entries** (here `Umbraco.Commerce.Cms.Startup`) are left alone, as for v18/v17. Its
-  pre-release floor is managed by hand when the Commerce RC moves. At GA it moves to the first
-  stable Commerce 19 version: a stable package can't depend on a pre-release (NU5104).
-- The `nuget.config` here lists nuget.org only, so the pre-release restores from nuget.org. If a
-  needed pre-release (CMS, Licenses, Commerce, Automate) isn't on nuget.org, stop and ask: don't add
-  a feed to the shipped repo without a decision.
+- A pre-release goes to MyGet and NuGet.org through the normal `release/*` pipeline path, labelled
+  `-rcN`. NuGet.org lists it as a pre-release, so `dotnet add package` skips it without `--prerelease`.
+- The Automate range floor is the Automate pre-release the build targets (e.g. `[20.0.0-rc1, 20.999.999)`).
+  It must be listed on nuget.org, not just MyGet.
+- `version.json` keeps its pre-release suffix and must not already be published (a `release/*` build packs
+  exactly that version). Move to stable only when CMS, Automate and Commerce are all stable on nuget.org,
+  with the Automate floors, the Commerce floor and `version.json` changing together in one commit.
+- Leave product entries (here `Umbraco.Commerce.Cms.Startup`) alone. At GA its floor moves to a stable
+  version by hand: a stable package can't depend on a pre-release (NU5104).
+- `nuget.config` lists nuget.org only. If a needed pre-release isn't there, stop and ask: don't add a feed
+  to the shipped repo without a decision.
 
 ## Notes
 

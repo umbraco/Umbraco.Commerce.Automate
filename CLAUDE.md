@@ -8,9 +8,9 @@ payment, tag an order, issue a gift card, ...).
 - GitHub: `umbraco/Umbraco.Commerce.Automate`
 - Azure DevOps: project "Umbraco Commerce", pipeline definition **724**
 - Package: `Umbraco.Commerce.Automate` (NuGet), self-registering — no manual wiring required by consumers
-- Requires: `main` (v18) needs .NET 10, Umbraco CMS 18.x, Umbraco Commerce 18.x, Umbraco.Automate 18.0+.
-  `v19/dev` (v19) needs .NET 11, Umbraco CMS 19 (a pre-release for now), and Umbraco Commerce and
-  Umbraco.Automate 19 (exact ranges in `Directory.Packages.props`). See Teamwork/Workflow for the branch model and the v17 line.
+- Requires: `main` (v19) needs .NET 11, Umbraco CMS 19 (a pre-release for now), and Umbraco Commerce and
+  Umbraco.Automate 19 (exact ranges in `Directory.Packages.props`). `support/18.x` (v18) needs .NET 10,
+  Umbraco CMS 18.x, Umbraco Commerce 18.x, Umbraco.Automate 18.0+. See Teamwork/Workflow for the branch model and the v17 line.
 
 This is a small, single-product repo: one library project, one test project, no frontend, no database
 migrations of its own. Read this file in full before making changes — it is short by design.
@@ -242,63 +242,55 @@ does not add a try/catch around Commerce SDK calls.
 ## Teamwork / Workflow
 
 **Branches:**
-- `main` = the v18 line (`version.json` → `18.0.1`).
-- `v19/dev` = the v19 line while CMS 19 is in pre-release (CMS 19.0.0-rc1, `version.json` → `19.0.0-rc1`).
-  Long-lived like `main` and `support/17.x`: pushes to it build but never publish. Each pre-release
-  (`19.0.0-rc1`, `-rc2`, ...) is cut from `v19/dev` as `release/YYYY.MM.N`, published from that branch to
-  MyGet and NuGet.org, then merged back into `v19/dev`. When CMS 19, Automate 19 and Commerce 19 are all stable the package drops the `-rc`
-  label and releases as `19.0.0`. At v19 GA, `main` is expected to become the v19 line (not decided yet).
+- `main` = the v19 line (`version.json` → `19.0.0`). `v19/dev` was the v19 work branch until GA; it merges
+  into `main` through the upgrade PR and is then retired. Until that merge, `main` still holds v18.
+- `support/18.x` = the v18 line, cut from `main` before the v19 upgrade PR merges (`version.json` → `18.0.1`
+  at the cut).
 - `support/17.x` = the v17 line (checked out as a persistent worktree at `.claude/worktrees/support-17.x`,
   `version.json` → `17.0.1`). Do not edit files under that worktree path expecting them to affect `main` —
   it's a separate checkout of the `support/17.x` branch.
 
-**Releases:** cut as `release/YYYY.MM.N` branches, where `N` is a *shared counter across all lines* (v18, v17, v19) for
-the month (e.g. `release/2026.07.1` for a v18 release and `release/2026.07.2` for a v17 release in the
+**Releases:** cut as `release/YYYY.MM.N` branches, where `N` is a *shared counter across all lines* (v19, v18, v17) for
+the month (e.g. `release/2026.07.1` for a v19 release and `release/2026.07.2` for a v18 release in the
 same month — not independent per-line counters). `azure-pipelines.yml` triggers on push to
-`main`/`dev`/`v19/dev`/`release/*`/`hotfix/*`/`feature/*` and extends the shared `umbraco/Umbraco.Build` template
+`main`/`dev`/`release/*`/`hotfix/*`/`feature/*` and extends the shared `umbraco/Umbraco.Build` template
 (`devops/templates/azure-pipelines-template.yml`): **BuildAndPack → Test**, plus the SBOM stage on
 `release/*`/`hotfix/*`. On `release/*`/`hotfix/*` only, **Prerelease** pushes the package to MyGet and
-then **Release** pushes it to NuGet.org after a manual approval in the run (a v19 `-rcN` takes the same
-path, so it lands on both feeds); every other branch skips both,
-including `v19/dev` (`main` is a public release in `version.json` too, so `azure-pipelines.yml` gates them by branch). After
+then **Release** pushes it to NuGet.org after a manual approval in the run; every other branch skips both
+(`main` is a public release in `version.json` too, so `azure-pipelines.yml` gates them by branch). After
 both have published, the release branch is merged
-`--no-ff` into its target, tagged `release-<version>` (e.g. `release-18.0.0`, `release-19.0.0-rc1`), a GitHub Release is cut
-with `gh release create <tag> --target <branch> --generate-notes` (plus `--prerelease` for an `-rcN`),
-`version.json` is bumped on the target branch for the next cycle (patch bump for a stable release,
-next `-rcN` for a pre-release), and the release branch is deleted.
+`--no-ff` into its target, tagged `release-<version>` (e.g. `release-19.0.0`, `release-18.0.0`), a GitHub Release is cut
+with `gh release create <tag> --target <branch> --generate-notes` (`--latest=false` for a release off
+`support/18.x` or `support/17.x`, so the newest major keeps Latest),
+`version.json` is patch-bumped on the target branch for the next cycle, and the release branch is deleted.
+The one v19 release candidate, `19.0.0-rc1`, was cut from `v19/dev` the same way, as a pre-release;
+the package then went straight to stable `19.0.0`.
 
 Two Claude Code skills automate exactly this and should be used rather than reinvented:
 - `.claude/skills/release-management/SKILL.md` — cuts the release branch, bumps
-  `Directory.Packages.props` Automate ranges + `version.json` to the target major's stable floor. For a v19
-  pre-release it cuts from `v19/dev`, keeps the Automate range on a pre-release floor that exists on
-  nuget.org and `version.json` on a not-yet-published `-rcN` version.
+  `Directory.Packages.props` Automate ranges + `version.json` to the target major's stable floor.
 - `.claude/skills/post-release-cleanup/SKILL.md` — merge-back, tag, GitHub Release, next-cycle version
   bump, branch deletion. Run only after the release build has published to MyGet and NuGet.org. It merges
-  back into the release's own line (`v19/dev` for a v19 pre-release, never `main`), bumps `version.json`
-  to the next pre-release after a pre-release (`19.0.0-rc1` → `19.0.0-rc2`, or `19.0.0` once CMS 19, Automate 19 and Commerce 19
-  are all stable), creates the GitHub Release with `--prerelease` for an `-rcN`, and never deletes `v19/dev`.
-  For the version format of `v19/dev` builds (they sort below every shipped `-rcN`), see step 9 of
-  `post-release-cleanup`.
+  back into the release's own line (`main`, `support/18.x` or `support/17.x`).
 
 **Package versioning mechanics:** `Directory.Packages.props` pins `Umbraco.Automate` /
-`Umbraco.Automate.Core` / `Umbraco.Automate.Testing` to a range per line (see `Directory.Packages.props` on the branch you're on;
-17.x has its own on `support/17.x`). At v19 GA the v19 floors move to stable (see
-`release-management`). NuGet resolves a range to its **floor**, so this range is what pulls the
-stable `18.0.0`/`17.0.0` package rather than a prerelease — a floating `18.0.0-*` would instead resolve
+`Umbraco.Automate.Core` / `Umbraco.Automate.Testing` to a range per line: `[19.0.0, 19.999.999)` on `main`,
+`[18.0.0, 18.999.999)` on `support/18.x`, and 17's on `support/17.x`. NuGet resolves a range to its **floor**, so this range is what pulls the
+stable `19.0.0`/`18.0.0`/`17.0.0` package rather than a prerelease — a floating `19.0.0-*` would instead resolve
 to the *highest prerelease*, which is why release-management always writes an explicit range, not a
 floating version. `Umbraco.Commerce.Cms.Startup`'s range is managed independently — release-management
 does not touch it.
 
-**NuGet sources** (`nuget.config`) on `v19/dev`: nuget.org only. CMS, Licenses, Automate and Commerce 19
-RCs are all on nuget.org, so there's no MyGet source. `<packageSourceMapping>` maps `*` to nuget.org, and its `<clear />` stops NuGet merging mappings from a parent checkout's `nuget.config` (a worktree under
-`.claude/worktrees` sits inside another line's checkout). `main` and `support/17.x` keep their own
+**NuGet sources** (`nuget.config`) on `main`: nuget.org only. CMS, Licenses, Automate and Commerce 19
+are all stable on nuget.org, so there's no MyGet source. `<packageSourceMapping>` maps `*` to nuget.org, and its `<clear />` stops NuGet merging mappings from a parent checkout's `nuget.config` (a worktree under
+`.claude/worktrees` sits inside another line's checkout). `support/18.x` and `support/17.x` keep their own
 `nuget.config` files, so check the file on the branch you're on.
 
-**PR target:** `azure-pipelines.yml`'s `pr.branches.include` is `main`, `dev` and `v19/dev` — treat those as the
-long-lived integration branches for pull requests (`support/17.x` is not listed as a PR target;
+**PR target:** `azure-pipelines.yml`'s `pr.branches.include` is `main` and `dev` — treat those as the
+long-lived integration branches for pull requests (`support/18.x` and `support/17.x` are not listed as PR targets;
 changes there flow through the same release-branch mechanism as `main`, not through feature PRs against
-it directly, unless the team's actual practice differs — confirm before assuming otherwise if you're
-opening a v17 PR).
+them directly, unless the team's actual practice differs — confirm before assuming otherwise if you're
+opening a v18 or v17 PR).
 
 **No CONTRIBUTING.md** exists in this repo — this CLAUDE.md and the two skills above are the closest
 thing to a contribution guide.
@@ -342,7 +334,7 @@ thing to a contribution guide.
   is `true` for `src` (Directory.Build.props), so missing XML doc comments on public members will
   surface as build warnings, not silently pass.
 - Don't touch `.claude/worktrees/support-17.x` as part of a `main`-focused task unless the task is
-  explicitly about the v17 line — it's a live worktree of a different branch, not a copy/reference
+  explicitly about the v17 line (a `support/18.x` checkout is the same: a separate branch) — it's a live worktree of a different branch, not a copy/reference
   directory.
 - There is no CI you can trigger locally beyond `dotnet build`/`dotnet test`. The SBOM stage comes from
   the shared `umbraco/Umbraco.Build` repo (`devops/stages/sbom.yml`): it runs `umbraco-sbom` with a
