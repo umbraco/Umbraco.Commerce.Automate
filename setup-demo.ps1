@@ -37,12 +37,13 @@
     ./setup-demo.ps1
 
 .EXAMPLE
-    ./setup-demo.ps1 -Branch v17/dev -Force
+    ./setup-demo.ps1 -Branch support/17.x -Force
 #>
 [CmdletBinding()]
 param(
     [string]$Path = "demo",
     [string]$Repo = "https://github.com/umbraco/Umbraco.Commerce.DemoStore.git",
+    # The DemoStore's main branch is its v19 line (CMS 19, Commerce 19).
     [string]$Branch = "main",
     [string]$DemoSubPath = "",
     [string]$WebProject,

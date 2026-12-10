@@ -23,14 +23,16 @@ Umbraco.Commerce.Automate is a provider package that connects [Umbraco Commerce]
 dotnet add package Umbraco.Commerce.Automate
 ```
 
+This installs version 19, for Umbraco CMS 19. On Umbraco CMS 18 or 17, install the matching major instead (18.x or 17.x), for example `dotnet add package Umbraco.Commerce.Automate --version 18.0.0`.
+
 No further wiring is required — the composer is auto-discovered by Umbraco's composition system.
 
 ## Requirements
 
-- .NET 10.0
-- Umbraco CMS 18.x
-- Umbraco Commerce 18.x
-- Umbraco.Automate 18.0+
+- .NET 11.0
+- Umbraco CMS 19
+- Umbraco Commerce 19
+- Umbraco.Automate 19
 
 ## Triggers
 
@@ -146,7 +148,7 @@ The demo is not committed to this repo. To scaffold one locally:
 ./setup-demo.ps1
 ```
 
-This clones the official [Umbraco Commerce demo store](https://github.com/umbraco/Umbraco.Commerce.DemoStore) into `./demo`, references the local `Umbraco.Commerce.Automate`, and generates `Umbraco.Commerce.Automate.local.slnx` combining src + tests + demo. Run `./setup-demo.ps1 -?` for full options.
+This clones the official [Umbraco Commerce demo store](https://github.com/umbraco/Umbraco.Commerce.DemoStore) (by default branch `main`, which is on CMS 19) into `./demo`, references the local `Umbraco.Commerce.Automate`, and generates `Umbraco.Commerce.Automate.local.slnx` combining src + tests + demo. Pass `-Branch` to use another demo store branch. Run `./setup-demo.ps1 -?` for full options.
 
 ## License
 
