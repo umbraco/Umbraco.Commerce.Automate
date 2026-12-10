@@ -261,7 +261,7 @@ then **Release** pushes it to NuGet.org after a manual approval in the run; ever
 (`main` is a public release in `version.json` too, so `azure-pipelines.yml` gates them by branch). After
 both have published, the release branch is merged
 `--no-ff` into its target, tagged `release-<version>` (e.g. `release-19.0.0`, `release-18.0.0`), a GitHub Release is cut
-with `gh release create <tag> --target <branch> --generate-notes` (`--latest=false` for a release off
+with `gh release create <tag> --title "<version>" --target <branch> --generate-notes` (`--latest=false` for a release off
 `support/18.x` or `support/17.x`, so the newest major keeps Latest),
 `version.json` is patch-bumped on the target branch for the next cycle, and the release branch is deleted.
 The one v19 release candidate, `19.0.0-rc1`, was cut from `v19/dev` the same way, as a pre-release;
