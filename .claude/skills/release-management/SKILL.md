@@ -62,15 +62,31 @@ not a separate counter per line.
    the stable release. Leave product-dependency ranges (e.g. `Umbraco.Commerce.Cms.Startup`) untouched
    — those are managed separately.
 
-7. **Bump `version.json` `"version"`** → stable `X.0.0` (drop any pre-release suffix such as `-rc1`).
+7. **Set `version.json` `"version"`** to the version this release ships. After each release,
+   `/post-release-cleanup` patch-bumps the line, so the line usually holds it already. For example,
+   `support/18.x` at `18.0.1` releases `18.0.1`. Keep that version, with two exceptions:
+   - A stable release drops any pre-release suffix (`20.0.0-rc2` → `20.0.0`). A pre-release keeps its
+     suffix (see "Pre-release path" below).
+   - If the user asks for a minor release, raise the minor version (`18.0.1` → `18.1.0`).
+
+   Never set it back to `X.0.0` once `X.0.0` has shipped: that republishes a version NuGet already
+   has. In either case, check the version isn't on NuGet.org first. Match the quoted version exactly,
+   because `"19.0.0-rc1"` contains `19.0.0`:
+   ```bash
+   curl -fsS https://api.nuget.org/v3-flatcontainer/umbraco.commerce.automate/index.json \
+     | grep -F '"<version>"'
+   ```
+   If it prints a line, the version is already published: stop and ask the user. If `curl` itself
+   fails (no network, NuGet.org down), stop and ask too: empty output then doesn't mean "not published".
 
 8. **Show the diff and commit:**
    ```bash
    git add Directory.Packages.props version.json
    git commit -m "build(deps): Release v<X> against Umbraco.Automate <X>.0.0"
    ```
-   If steps 6 and 7 changed nothing (the line already holds the release values, as `main` does for
-   19.0.0 after the upgrade PR merges), the commit fails with "nothing to commit". Commit with
+   Steps 6 and 7 usually change nothing, because the line already holds the release values. That's
+   true for every patch release, and for `main` at 19.0.0 after the upgrade PR merges. Then the
+   commit fails with "nothing to commit", so commit with
    `git commit --allow-empty -m "<message above>"` instead. Without it the release branch has no commit of
    its own, `/post-release-cleanup`'s merge says "Already up to date", and there is no merge commit to tag
    or for step 3's monthly counter scan.
@@ -78,7 +94,7 @@ not a separate counter per line.
 9. **Report next steps:**
    ```
    ✓ Created release branch: release/2026.07.3
-   ✓ Bumped Directory.Packages.props + version.json to 19.0.0
+   ✓ Set Directory.Packages.props + version.json to 19.0.0 (unchanged: empty commit)
 
    Next steps:
    - Push: git push -u origin release/2026.07.3

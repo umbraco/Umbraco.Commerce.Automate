@@ -268,7 +268,8 @@ the package then went straight to stable `19.0.0`.
 
 Two Claude Code skills automate exactly this and should be used rather than reinvented:
 - `.claude/skills/release-management/SKILL.md` — cuts the release branch, bumps
-  `Directory.Packages.props` Automate ranges + `version.json` to the target major's stable floor.
+  `Directory.Packages.props` Automate ranges to the target major's stable floor, and sets `version.json` to
+  the line's next unpublished stable version (never back to an `X.0.0` that has shipped).
 - `.claude/skills/post-release-cleanup/SKILL.md` — merge-back, tag, GitHub Release, next-cycle version
   bump, branch deletion. Run only after the release build has published to MyGet and NuGet.org. It merges
   back into the release's own line (`main`, `support/18.x` or `support/17.x`).
