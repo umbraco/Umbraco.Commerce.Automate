@@ -254,7 +254,7 @@ does not add a try/catch around Commerce SDK calls.
 **Releases:** cut as `release/YYYY.MM.N` branches, where `N` is a *shared counter across all lines* (v19, v18, v17) for
 the month (e.g. `release/2026.07.1` for a v19 release and `release/2026.07.2` for a v18 release in the
 same month — not independent per-line counters). `azure-pipelines.yml` triggers on push to
-`main`/`dev`/`release/*`/`hotfix/*`/`feature/*` and extends the shared `umbraco/Umbraco.Build` template
+`main`/`dev`/`support/*`/`release/*`/`hotfix/*`/`feature/*` (and on PRs into `main`/`dev`/`support/*`) and extends the shared `umbraco/Umbraco.Build` template
 (`devops/templates/azure-pipelines-template.yml`): **BuildAndPack → Test**, plus the SBOM stage on
 `release/*`/`hotfix/*`. On `release/*`/`hotfix/*` only, **Prerelease** pushes the package to MyGet and
 then **Release** pushes it to NuGet.org after a manual approval in the run; every other branch skips both
